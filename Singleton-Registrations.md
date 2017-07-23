@@ -16,8 +16,8 @@ int main() {
 
     container.RegisterInstance<Square, double>(5);
 
-    auto square1 = container.Resolve<Square>();
-    auto square2 = container.Resolve<Square>();
+    auto square1 = container.Resolve<std::shared_ptr<Square>>();
+    auto square2 = container.Resolve<std::shared_ptr<Square>>();
 
     assert(square1.get() == square2.get());
     return 0;
