@@ -38,7 +38,7 @@ class Square : public Shape {
 int main() {
     auto container = cdif::Container();
 
-    container.RegisterType<double>([] () { return 5; });
+    container.Register<double>([] () { return 5; });
 
     container.RegisterShared<Shape, Square, double>();
     container.RegisterUnique<Shape, Square, double>();
@@ -51,7 +51,7 @@ int main() {
 
 In the above example, `Square` is a concrete class that implements the `Shape` interface (abstract class). The constructor that we want to use to construct a `Square` takes a single `double` parameter. Therefore, when we registered `Square` as a `Shape` we specified the interface to bind the concrete class to, the concrete class, and the type parameter to the constructor. Note that we could have just as easily registered the default constructor using `container.RegisterShared<Shape, Square>()`, but what fun is a square with no side length?
 
-In this example we also used the `context.RegisterType` function to register a lambda returning a `double`. See the section on registering concrete classes for more detail on this. For now, suffice it to say that the call to `RegisterType` in this instance will tell cdif how to create a `double` when it comes time to create an instance of the `Square` class. This brings up a good point: cdif has to know how to create a type of any object that is used as a constructor parameter when creating any other object. In this instance, we had to tell cdif how to create a double so that it could create the `Square` class as a smart pointer to `Shape`.
+In this example we also used the `context.Register` function to register a lambda returning a `double`. See the section on advanced registrations for more detail on this. For now, suffice it to say that the call to `Register` in this instance will tell cdif how to create a `double` when it comes time to create an instance of the `Square` class. This brings up a good point: cdif has to know how to create a type of any object that is used as a constructor parameter when creating any other object. In this instance, we had to tell cdif how to create a double so that it could create the `Square` class as a smart pointer to `Shape`.
 
 Note that in the example we called the `container.Resolve` function with type parameters that we never registered (namely `std::shared_ptr<Shape>` and `std::unique_ptr<Shape>`. That's because when we called `RegisterShared` and `RegisterUnique` each assumed the return type would be `std::shared_ptr<T>` and `std::unique_ptr<T>` respectively. These functions are really just wrapper functions which take some of the syntactic sugar out of registering smart pointers, but you'll still have to explicitly list the types when requesting one.
 
@@ -111,7 +111,7 @@ Both of these accept a function which returns a smart pointer to your concrete c
 int main() {
     auto container = cdif::Container();
 
-    container.RegisterType<double>([] (const cdif::Container &) { return 33; });
+    container.Register<double>([] (const cdif::Container &) { return 33; });
 
     container.RegisterShared<Shape, Square>([] (const cdiff::Container &) { return std::make_shared<Square>(ctx.Resolve<double>()); });
     container.RegisterUnique<Shape, Square>([] (const cdiff::Container &) { return std::make_unique<Square>(ctx.Resolve<double>()); });
