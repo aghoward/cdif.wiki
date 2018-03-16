@@ -1,56 +1,39 @@
-Sometimes you need to register a type that doesn't implement any interfaces, either because the class is written by someone else or just don't need an interface. In either case, you have a class that depends on the concrete class, and you'd like to be able to resolve it using cdif. You're in luck! There are several methods for registering concrete classes to be resolved later.
+Sometimes you need to register a type that doesn't implement any interfaces, either because the class is written by someone else or just don't need an interface. In either case, you have a class that depends on the concrete class, and you'd like to be able to resolve it using cdif. You're in luck! Registration of concrete classes is the simplest form of creating registrations.
 
 # Simple Type Registrations
 
-If you have a class you need to register and it either has no constructor parameters, or you can easily register all the constructor's parameters with cdif, it's extremely easy to register it with cdif. You can use the `RegisterType` method and specify the type parameters for the constructor with no additional arguments, it looks like this:
+If you have a class you need to register and it either has no constructor parameters, or you can easily register all the constructor's parameters with cdif, it's extremely easy to register it with cdif. Nearly all registrations begin with a call to the `cdif::Container::bind` template method. `bind` takes one or more template type parameters, the first is type of the class you wish to register followed by each constructor parameter for the registered type. This allows you to specify which constructor to call (by explicitly naming the type arguments the constructor takes). If you wish to call the default constructor, all you need to do is provide the name of the registered type to `bind` and you're done. Let's take a look at an example:
 
 ```cpp
-template <typename TService, typename ... TDeps>
-void RegisterType(const std::string & name = "");
-```
+#include "cdif.h"
 
-`TService` is the type you'd like to register, and `TDeps` spell out each of the types of parameters to the constructor you'd like cdif to call when constructing `TService`. Using the `Square` and `Shape` example from the Interfaces section, the code would like this:
+#include <string>
 
-```cpp
-// type declarations here
+class A
+{
+private:
+    std::string m_var;
+public:
+    A(const std::string& var)
+        : m_var(var) {}
+};
 
 int main() {
+    // Create the IoC container
     auto container = cdif::Container();
 
-    container.Register<double>([] (const cdif::Container &) { return 22; });
-    container.RegisterType<Square, double>();
+    // Register std::string using the default constructor
+    container.bind<std::string>().build();
+    // Register A using the constructor taking a std::string
+    container.bind<A, std::string>().build();
 
-    auto square = container.Resolve<Square>();
+    A a = container.resolve<A>();
 
     return 0;
 }
 ```
+We start this example by creating an instance of the container by calling its default constructor. Then we tell the container we would like to create `std::string` instances by calling its default constructor (this is noted by only providing the type `std::string` to the `bind` call. This means that when cdif needs to create a `std::string` it will simply call the default constructor. This registration is needed later when creating an instance of type `A` because we are going to tell cdif to create instance of `A` using the constructor that takes one constructor parameter of type `std::string`. The next line tells cdif to create instance of `A` using the constructor that takes a single parameter of type `std::string`.
 
-In this example, cdif will call the `Square` constructor which accepts a single argument of type `double`. It will get the parameter to pass by calling `container.Resolve<double>()` which is why we first registered a function which returns a `double` (more about this in the next section). If you wanted to call the default constructor for your type, you can omit the second type parameter to `RegisterType` all-together: `container.Register<Square>()`.
+The next to last line of `main` uses cdif to create an instance of type `A`. It does so using the previous two registrations. It knows it needs to create instances of `A` using the constructor that takes a `std::string` as a type parameters, and it know that to create a `std::string` it just needs to call the default constructor. That's just what it does when you make the call to `cdif::Container::resolve`!
 
-# Custom Dependency Resolution Functions
-
-Just like the interface registration methods expose a method for telling cdif how to create your object's dependencies, `RegisterType` exposes a similar method shown below. By default, all dependencies are created by calling `container.Resolve<TDep>()`.
-
-```cpp
-template <typename TService, typename ... TDeps>
-void RegisterType(const std::function<TDeps (const cdif::Container &)> & ... dependencyResolvers, const std::string & name = "");
-```
-
-This simplifies the last example by removing one of the registrations:
-
-```cpp
-// type definitions here
-
-int main() {
-    auto container = cdif::Container();
-
-    container.Register<Square, double>([] (const cdif::Container &) { return 33; });
-
-    auto square = container.Resolve<Square>();
-
-    return 0;
-}
-```
-
-Now, any time a call is made to `container.Resolve<Square>()`, cdif will return an instance by calling `Square(33)`. As was exposed in the first example, you can also register types using the `Register` method directly, see the page about advanced registrations for more information on this.
+You may have noticed that the registrations both end with a call to `build()`, this call is needed to finalize the registrations. As you will see in other sections of this wiki, there are several ways to customize registrations before they are finalized by the call to `build()`. If you forget to call `build()` cdif will ignore that registration entirely, so it is very important that you do so.
